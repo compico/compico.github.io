@@ -208,6 +208,7 @@ Declare permissions in `Meta.Permissions`; the user grants them.
 | `events.publish` (`PermPublish`) | `Publish(topic, v)`, `PublishRetained(topic, v)` | events for widgets, add-ons and the Deck |
 | `chat.send` (`PermChat`) | `Say(text)`, `SayReply(messageID, text)` | a message in the streamer's channel **as the bot** (`SayReply` as a reply to a message): up to 300 characters, burst 3 then 1 per 3 s; the host chooses channel and account |
 | `chat.command.read` (`PermChatCommandRead`) | `p.OnChatCommand(f)`, `Meta.Commands` | chat commands such as `!np`; the rest of the chat stays hidden (see below) |
+| `chat.moderate` (`PermChatModerate`) | `DeleteMessage(messageID)`, `Timeout(userID, seconds, reason)`, `Ban(userID, reason)` | moderation of the streamer's channel chat **as the streamer**: `messageID` and `userID` come from `ChatMessage.ID` / `.UserID`; timeout is 1…1209600 s; `reason` up to 500 characters. The calls are **synchronous**: the answer comes after Twitch replies (up to 10 s), so the error (already deleted, a moderator cannot be banned, no Twitch permissions) reaches the plugin. Limit: burst 5, then 1 per second. Twitch needs `moderator:manage:chat_messages` and `moderator:manage:banned_users`: after an update the app asks the streamer to reconnect; until then the calls answer `connect it again` |
 | `chat.read` (`PermChatRead`) | `p.OnChatMessage(f)` | **the whole chat** of the streamer's channel, every viewer's message (see "The whole chat" below); independent of `chat.command.read` |
 
 A failed operation returns an `error` (for example `permission denied`).
@@ -328,6 +329,8 @@ Put HTML, JS, CSS, images and fonts into a folder (for example `ui/`), declare t
 Widgets:  []ocplugin.Widget{{ID: "queue", Name: "Queue", Entry: "queue.html", Width: 360, Height: 240}},
 Settings: "settings.html", // a page shown under 🧩 Plugins → Settings
 ```
+
+`Widget.Surfaces` says where a widget can be shown: `ocplugin.SurfaceOverlay` (the scene, OBS; the default), `SurfaceDashboard` (the control window at `/`), `SurfaceDeck`. One plugin can ship several widgets for different areas on shared code (for example a chat for OBS and a chat with moderation for the Dashboard). The widget learns its area from `info.surface` (`oc.ready`). In the Dashboard the widget has no settings and no source in the scene: its source is `dashboard:<widget id>`, and the host lets it call only its own plugin.
 
 ```
 # in a clone of github.com/compico/overlaycomposer
@@ -451,11 +454,11 @@ p.OnChatMessage(func(e ocplugin.ChatEvent) {
 - **Emotes come ready to draw.** `Message.Parts` is the text already cut by the host in order: `{"text": "Hello! "}` or an emote `{"emote": "25", "name": "Kappa", "url": "https://static-cdn.jtvnw.net/emoticons/v2/25/default/dark/3.0"}`. You do not count positions, and nothing outside the text can look like an emote: a viewer who types a fake emote name just gets text.
 - `ChatMessage` also has `ID`, `Login`, `DisplayName`, `Color`, `Text`, `Action` (`/me`), `Badges`, `IsBroadcaster`, `IsMod`, `IsVip`, `IsSub`, `FirstMsg`, `ReplyTo`, `Timestamp` (ms) and `FromBot` (the bot's own messages arrive too).
 - **Text, nicknames, colors and emotes are viewer data: do not trust them**, and never build HTML from them with `innerHTML`.
-- Events share one queue with the others (256 events): a plugin that cannot keep up with the chat loses the excess. For a widget, keep the history in the plugin (an in-memory list, a route that returns it) and publish new messages with `Publish`; the ready-made [`chat`](https://github.com/compico/oc-plugins/tree/main/wasm/chat) plugin does exactly this.
+- Events share one queue with the others (256 events): a plugin that cannot keep up with the chat loses the excess. For a widget, keep the history in the plugin (an in-memory list, a route that returns it) and publish new messages with `Publish`; the ready-made [`twitch-tools`](https://github.com/compico/oc-plugins/tree/main/wasm/twitch-tools) plugin does exactly this (it also shows how a Dashboard widget moderates: the widget names only a message id, the plugin takes the user from its own history).
 
 ### Plugin API version
 
-`oc_meta.apiVersion` is the version of the plugin API **that the plugin needs**. The Go SDK sets it itself: `1` by default, `2` when the plugin uses `chat.read` or `chat.message`. Overlay Composer accepts plugins from `1` up to the version it supports (the settings window shows it: **Plugin API: N**). A plugin that needs a newer one is not loaded: the store shows **Update the app** instead of **Install**, and the app says which API version is required. Versions: `1`: everything up to release `v2026.11.23.6`; `2`: `chat.read` and `chat.message`. Older applications (up to `v2026.11.23.6`) only know version `1` and answer a plugin with `apiVersion` 2 with `apiVersion 2 is not supported (host speaks 1)`.
+`oc_meta.apiVersion` is the version of the plugin API **that the plugin needs**. The Go SDK sets it itself: `1` by default, `2` when the plugin uses `chat.read`, `chat.moderate` or `chat.message`. Overlay Composer accepts plugins from `1` up to the version it supports (the settings window shows it: **Plugin API: N**). A plugin that needs a newer one is not loaded: the store shows **Update the app** instead of **Install**, and the app says which API version is required. Versions: `1`: everything up to release `v2026.11.23.6`; `2`: `chat.read`, `chat.moderate`, `chat.message` and widget areas (`Surfaces`). Older applications (up to `v2026.11.23.6`) only know version `1` and answer a plugin with `apiVersion` 2 with `apiVersion 2 is not supported (host speaks 1)`.
 
 ## Part 3. Other languages (ABI)
 
@@ -475,7 +478,7 @@ Import (module `oc`): `host_call(op_ptr, op_len, arg_ptr, arg_len) -> i64` runs 
 
 ```json
 {
-  "id": "music", "name": "Music requests", "version": "0.1.0", "apiVersion": 1, // the API version the plugin needs (2 for chat.read / chat.message)
+  "id": "music", "name": "Music requests", "version": "0.1.0", "apiVersion": 1, // the API version the plugin needs (2 for chat.read / chat.moderate / chat.message)
   "permissions": ["storage", "timer", "net.http", "twitch.redemption", "events.publish", "chat.send", "chat.command.read"],
   "subscriptions": ["twitch.redemption", "chat.command"],
   "commands": ["np"],
@@ -490,7 +493,7 @@ Import (module `oc`): `host_call(op_ptr, op_len, arg_ptr, arg_len) -> i64` runs 
 
 A route handler gets `{"method","path","query":{…},"body":<json|null>}` and returns `{"status":200,"body":<json>}`. Events go to the handler named `on_event` with `{"type","data"}`: `twitch.redemption`, `chat.command` (the `ChatCommand` object above; needs the subscription, the permission and `commands`), `chat.message` (the `ChatEvent` object from "The whole chat"; needs the subscription, `chat.read` and `apiVersion` 2), `timer` (`{"id"}`), `http.response` (`{"id","status","body","error"}`). `actions` and `commands` are the same objects that `Meta.Actions` and `Meta.Commands` produce.
 
-Host operations (`host_call`): `log`, `storage.get/set/delete`, `timer.set/clear`, `http.fetch`, `twitch.redemption.update`, `events.publish`, `chat.send`. Arguments are the JSON objects shown by the Go SDK functions above (for example `storage.set` takes `{"key","value"}`, `timer.set` takes `{"id","ms","repeat"}`, `chat.send` takes `{"text","replyTo"?}`).
+Host operations (`host_call`): `log`, `storage.get/set/delete`, `timer.set/clear`, `http.fetch`, `twitch.redemption.update`, `events.publish`, `chat.send`, `chat.delete`, `chat.timeout`, `chat.ban`. Arguments are the JSON objects shown by the Go SDK functions above (for example `storage.set` takes `{"key","value"}`, `timer.set` takes `{"id","ms","repeat"}`, `chat.send` takes `{"text","replyTo"?}`, `chat.delete` takes `{"messageId"}`, `chat.timeout` takes `{"userId","seconds","reason"?}`, `chat.ban` takes `{"userId","reason"?}`).
 
 A Rust SDK (like `ocplugin` for Go) is planned; see the [issue #136](https://github.com/compico/overlaycomposer/issues/136). Rust plugins on the same ABI weigh about 100 KB.
 
