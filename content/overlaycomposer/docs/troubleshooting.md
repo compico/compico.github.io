@@ -34,7 +34,7 @@ The page shows a connection state in the corner. A tap fails if OBS is not conne
 
 ## Twitch: a plugin cannot read or write the chat
 
-Open **Settings → Twitch**: the account must be connected, with the scopes listed there. After an update that adds scopes the notification center asks to reconnect. Messages written by `chat.send` need the **Bot** account.
+Open **Settings → Twitch**: the account must be connected, with the scopes listed there. After an update that adds scopes the notification center asks to reconnect. Messages written by `chat.send` need the **Bot** account. Moderation from a plugin (delete, timeout, ban) answers `connect it again` until the **Streamer** account is reconnected with the moderation scopes.
 
 ## More help
 

@@ -32,6 +32,7 @@ A widget asks for what it needs; the list is shown when you add it and can be ch
 |---|---|
 | `chat.read` | read the chat of a Twitch channel |
 | `chat.send` | write to the chat as the bot or the streamer |
+| `chat.moderate` | delete messages, time out and ban viewers in your channel chat as you |
 | `storage` | keep JSON data of the plugin on this computer |
 | `net.local` | GET requests to programs on this computer (for example tosu) |
 
@@ -44,6 +45,12 @@ Besides widgets there are **standalone** plugins: one `.wasm` file that runs ins
 Install: open **🧩 Plugins** in the header and go to the **Store** tab. It lists the standalone plugins of the repositories you added; **Install** downloads the release and checks that the file is exactly the published one. You can also download `<id>.wasm` from the plugin's release (for [compico/oc-plugins](https://github.com/compico/oc-plugins/releases) the tags are `<id>-v<version>`) and put it into the plugins folder; **Rescan** picks up new files. In the **Installed** tab the plugin card lets you grant permissions, edit settings and restart it.
 
 A new plugin gets **no permissions** until you tick them.
+
+### Dashboard
+
+The home page (`/`) is the **Dashboard**: a control window for the stream made of plugin widgets that declare the `dashboard` area (for example **Twitch chat (moderation)** from the `twitch-tools` plugin: next to a message the **⋯** menu deletes it, times the viewer out for 1, 5, 10 or 30 minutes, or bans them). **Edit layout** switches the tiles to editing: drag a tile by its title to reorder, drag the corner to resize (the size snaps to the grid), **✕** removes a tile, **Add widget** adds one, **Reset** restores the default. The layout is stored by the app. Widgets show up here only on the computer where Overlay Composer runs; a plugin that is not running or lacks a permission shows what to do instead of the widget. The editor is at `/editor`.
+
+Every widget has areas it can live in: `overlay` (the scene, OBS), `dashboard` and `deck`. The widget list in **Add Source** shows only the widgets made for the scene.
 
 ### Updates and rollback
 
@@ -66,6 +73,7 @@ A new plugin gets **no permissions** until you tick them.
 | `chat.send` | write to the chat of the streamer's channel as the bot, also as a reply to a message |
 | `chat.command.read` | receive the chat commands (`!np`…) that the plugin lists; the permission window shows exactly which. The rest of the chat stays hidden |
 | `chat.read` | read **the whole chat** of the streamer's channel: every viewer's message, not only commands (for chat widgets); the window says so explicitly |
+| `chat.moderate` | **moderate the chat as the streamer**: delete a message, time out or ban a viewer (for a moderation widget); the window says so explicitly. Twitch needs extra permissions for this: after an update the notification center asks to reconnect the streamer account (**Settings → Twitch**) |
 | `net.local` | talk to a program on this computer at the addresses the plugin lists (for example `127.0.0.1:24050`); the window shows them |
 
 Giving or changing permissions restarts the plugin. A plugin that crashes 5 times in a minute is stopped until you restart it. Everything the plugin logs goes to the app log tagged `plugin=<id>`.

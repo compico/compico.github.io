@@ -208,6 +208,7 @@ p.POST("/add", func(c *ocplugin.Ctx) error {
 | `events.publish` (`PermPublish`) | `Publish(topic, v)`, `PublishRetained(topic, v)` | события для виджетов, аддонов и Deck |
 | `chat.send` (`PermChat`) | `Say(text)`, `SayReply(messageID, text)` | сообщение в канале стримера **от имени бота** (`SayReply` — ответом на сообщение): до 300 символов, всплеск 3, затем одно в 3 с; канал и аккаунт выбирает хост |
 | `chat.command.read` (`PermChatCommandRead`) | `p.OnChatCommand(f)`, `Meta.Commands` | команды чата вроде `!np`; остальной чат плагину недоступен (см. ниже) |
+| `chat.moderate` (`PermChatModerate`) | `DeleteMessage(messageID)`, `Timeout(userID, seconds, reason)`, `Ban(userID, reason)` | модерация чата канала стримера **от имени стримера**: `messageID` и `userID` берутся из `ChatMessage.ID` / `.UserID`; timeout — 1…1209600 с; `reason` до 500 символов. Вызовы **синхронные**: ответ приходит после ответа Twitch (до 10 с), поэтому ошибка (уже удалено, модератора нельзя забанить, нет прав Twitch) доходит до плагина. Лимит: всплеск 5, затем одно в секунду. Twitch нужны `moderator:manage:chat_messages` и `moderator:manage:banned_users`: после обновления приложение просит стримера переподключиться; пока этого нет, вызовы отвечают `connect it again` |
 | `chat.read` (`PermChatRead`) | `p.OnChatMessage(f)` | **весь чат** канала стримера, сообщения всех зрителей (см. «Весь чат» ниже); не зависит от `chat.command.read` |
 
 Неудавшаяся операция возвращает `error` (например, `permission denied`).
@@ -328,6 +329,8 @@ ocplugin.Meta{ID: "music", Name: "Music", Version: "1.0.0", Actions: []ocplugin.
 Widgets:  []ocplugin.Widget{{ID: "queue", Name: "Queue", Entry: "queue.html", Width: 360, Height: 240}},
 Settings: "settings.html", // a page shown under 🧩 Plugins → Settings
 ```
+
+`Widget.Surfaces` говорит, где можно показывать виджет: `ocplugin.SurfaceOverlay` (сцена, OBS; по умолчанию), `SurfaceDashboard` (окно управления по адресу `/`), `SurfaceDeck`. Один плагин может нести несколько виджетов для разных областей на общем коде (например, чат для OBS и чат с модерацией для Dashboard). Область виджет узнаёт из `info.surface` (`oc.ready`). В Dashboard у виджета нет настроек и нет источника на сцене: его источник — `dashboard:<id виджета>`, и хост разрешает ему обращаться только к своему плагину.
 
 ```
 # in a clone of github.com/compico/overlaycomposer
@@ -451,11 +454,11 @@ p.OnChatMessage(func(e ocplugin.ChatEvent) {
 - **Смайлы готовы к выводу.** `Message.Parts` — текст, уже нарезанный хостом по порядку: `{"text": "Привет! "}` или смайл `{"emote": "25", "name": "Kappa", "url": "https://static-cdn.jtvnw.net/emoticons/v2/25/default/dark/3.0"}`. Позиции считать не нужно, и подделать смайл нельзя: зритель, напечатавший имя смайла, получит просто текст.
 - В `ChatMessage` есть также `ID`, `Login`, `DisplayName`, `Color`, `Text`, `Action` (`/me`), `Badges`, `IsBroadcaster`, `IsMod`, `IsVip`, `IsSub`, `FirstMsg`, `ReplyTo`, `Timestamp` (мс) и `FromBot` (сообщения самого бота тоже приходят).
 - **Текст, ники, цвета и смайлы — данные зрителей, им нельзя доверять**; не собирайте из них HTML через `innerHTML`.
-- События ставятся в одну очередь с остальными (256 событий): плагин, не успевающий за чатом, теряет лишнее. Для виджета храните историю в плагине (список в памяти и маршрут, который её отдаёт), а новые сообщения публикуйте через `Publish`; готовый плагин [`chat`](https://github.com/compico/oc-plugins/tree/main/wasm/chat) устроен именно так.
+- События ставятся в одну очередь с остальными (256 событий): плагин, не успевающий за чатом, теряет лишнее. Для виджета храните историю в плагине (список в памяти и маршрут, который её отдаёт), а новые сообщения публикуйте через `Publish`; готовый плагин [`twitch-tools`](https://github.com/compico/oc-plugins/tree/main/wasm/twitch-tools) устроен именно так (он же показывает, как модерирует виджет Dashboard: виджет называет только id сообщения, а пользователя плагин берёт из своей истории).
 
 ### Версия API плагинов
 
-`oc_meta.apiVersion` — версия API плагинов, **которая нужна плагину**. Go SDK выставляет её сам: `1` по умолчанию, `2`, если плагин использует `chat.read` или `chat.message`. Overlay Composer принимает плагины от `1` до версии, которую поддерживает сам (в окне настроек она написана: **Plugin API: N**). Плагин, которому нужна более новая, не загружается: магазин показывает **Update the app** вместо **Install**, а приложение пишет, какая версия API нужна. Версии: `1` — всё до релиза `v2026.11.23.6`; `2` — `chat.read` и `chat.message`. Приложения старее (до `v2026.11.23.6` включительно) знают только версию `1` и отвечают плагину с `apiVersion` 2 так: `apiVersion 2 is not supported (host speaks 1)`.
+`oc_meta.apiVersion` — версия API плагинов, **которая нужна плагину**. Go SDK выставляет её сам: `1` по умолчанию, `2`, если плагин использует `chat.read`, `chat.moderate` или `chat.message`. Overlay Composer принимает плагины от `1` до версии, которую поддерживает сам (в окне настроек она написана: **Plugin API: N**). Плагин, которому нужна более новая, не загружается: магазин показывает **Update the app** вместо **Install**, а приложение пишет, какая версия API нужна. Версии: `1` — всё до релиза `v2026.11.23.6`; `2` — `chat.read`, `chat.moderate`, `chat.message` и области виджета (`Surfaces`). Приложения старее (до `v2026.11.23.6` включительно) знают только версию `1` и отвечают плагину с `apiVersion` 2 так: `apiVersion 2 is not supported (host speaks 1)`.
 
 ## Часть 3. Другие языки (ABI)
 
@@ -475,7 +478,7 @@ p.OnChatMessage(func(e ocplugin.ChatEvent) {
 
 ```json
 {
-  "id": "music", "name": "Music requests", "version": "0.1.0", "apiVersion": 1, // версия API, нужная плагину (2 для chat.read / chat.message)
+  "id": "music", "name": "Music requests", "version": "0.1.0", "apiVersion": 1, // версия API, нужная плагину (2 для chat.read / chat.moderate / chat.message)
   "permissions": ["storage", "timer", "net.http", "twitch.redemption", "events.publish", "chat.send", "chat.command.read"],
   "subscriptions": ["twitch.redemption", "chat.command"],
   "commands": ["np"],
@@ -490,7 +493,7 @@ p.OnChatMessage(func(e ocplugin.ChatEvent) {
 
 Обработчик маршрута получает `{"method","path","query":{…},"body":<json|null>}` и возвращает `{"status":200,"body":<json>}`. События приходят в обработчик с именем `on_event` как `{"type","data"}`: `twitch.redemption`, `chat.command` (объект `ChatCommand` выше; нужны подписка, разрешение и `commands`), `chat.message` (объект `ChatEvent` из «Весь чат»; нужны подписка, `chat.read` и `apiVersion` 2), `timer` (`{"id"}`), `http.response` (`{"id","status","body","error"}`). `actions` и `commands` — те же объекты, что строят `Meta.Actions` и `Meta.Commands`.
 
-Операции хоста (`host_call`): `log`, `storage.get/set/delete`, `timer.set/clear`, `http.fetch`, `twitch.redemption.update`, `events.publish`, `chat.send`. Аргументы — JSON-объекты, которые строят функции Go SDK выше (например, `storage.set` принимает `{"key","value"}`, `timer.set` — `{"id","ms","repeat"}`, `chat.send` — `{"text","replyTo"?}`).
+Операции хоста (`host_call`): `log`, `storage.get/set/delete`, `timer.set/clear`, `http.fetch`, `twitch.redemption.update`, `events.publish`, `chat.send`, `chat.delete`, `chat.timeout`, `chat.ban`. Аргументы — JSON-объекты, которые строят функции Go SDK выше (например, `storage.set` принимает `{"key","value"}`, `timer.set` — `{"id","ms","repeat"}`, `chat.send` — `{"text","replyTo"?}`, `chat.delete` — `{"messageId"}`, `chat.timeout` — `{"userId","seconds","reason"?}`, `chat.ban` — `{"userId","reason"?}`).
 
 SDK для Rust (как `ocplugin` для Go) запланирован; см. [issue #136](https://github.com/compico/overlaycomposer/issues/136). Плагины на Rust на том же ABI весят около 100 КБ.
 
