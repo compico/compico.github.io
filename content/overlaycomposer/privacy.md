@@ -28,7 +28,7 @@ The backup feature saves settings files to the hidden application data folder of
 
 - Files travel directly between your computer and Google. They do not pass through any server of the developer.
 - The only Google data the program stores is an OAuth refresh token, kept encrypted on your computer. “Disconnect” in the same screen deletes it. You can also revoke access at any time in your [Google Account permissions](https://myaccount.google.com/permissions).
-- The settings file contains layouts, source addresses, deck panel, the list of plugins and similar settings. It never contains Twitch accounts, OBS passwords, or store tokens. The optional “Plugin settings” part, which is off by default, can contain tokens or addresses that a plugin keeps in its settings: tick it only if you want them copied to your Drive.
+- The settings file contains layouts, source addresses, deck panel, the Dashboard layout, the list of plugins and similar settings. It never contains Twitch accounts, OBS passwords, or store tokens. The optional “Plugin settings” part, which is off by default, can contain tokens or addresses that a plugin keeps in its settings: tick it only if you want them copied to your Drive.
 - Google user data is used only to provide this backup feature. It is not shared with anyone, not used for advertising, and not read by people.
 
 OverlayComposer's use and transfer of information received from Google APIs adheres to the [Google API Services User Data Policy](https://developers.google.com/terms/api-services-user-data-policy), including the Limited Use requirements.
