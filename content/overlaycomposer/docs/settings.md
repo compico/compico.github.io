@@ -41,7 +41,7 @@ Accounts are needed by plugins that read the chat and write to it, and for chann
 2. Enter the Client ID and Client Secret, **Save application**. Changing the Client ID disconnects the accounts.
 3. Press the copy icon next to **Streamer** (the channel owner) or **Bot** (optional account that writes to the chat). The authorization link goes to the clipboard and is valid for 10 minutes; open it in a browser where that Twitch account is signed in (a private window works for the second account).
 
-Requested scopes: `chat:read` and `chat:edit`, and for the streamer also `channel:read:redemptions`, `channel:manage:redemptions`, `moderator:manage:chat_messages` and `moderator:manage:banned_users` (moderation of the chat by plugins). If you connected the account earlier, the notification center asks to reconnect it.
+Requested scopes: `chat:read` and `chat:edit`, and for the streamer also `channel:read:redemptions`, `channel:manage:redemptions`, `moderator:manage:chat_messages`, `moderator:manage:banned_users` (moderation of the chat by plugins) and `channel:manage:broadcast` (title and category of the channel). If you connected the account earlier, the notification center asks to reconnect it.
 
 Tokens and the Client Secret are stored encrypted on this computer only, refreshed automatically, and never given to the editor or to plugins. **Disconnect** forgets the account and revokes the token.
 
