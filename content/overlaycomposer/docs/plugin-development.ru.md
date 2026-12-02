@@ -210,6 +210,7 @@ p.POST("/add", func(c *ocplugin.Ctx) error {
 | `chat.command.read` (`PermChatCommandRead`) | `p.OnChatCommand(f)`, `Meta.Commands` | команды чата вроде `!np`; остальной чат плагину недоступен (см. ниже) |
 | `twitch.channel` (`PermChannel`) | `GetChannel()`, `UpdateChannel(ChannelUpdate{Title, GameID})`, `SearchCategories(query, first)`, `TopCategories(first)` | название и категория канала стримера и поиск категорий Twitch. Название — 1…140 символов, `GameID` `"0"` снимает категорию. Для изменения нужно право Twitch `channel:manage:broadcast` (приложение просит стримера переподключиться; пока этого нет, `UpdateChannel` отвечает `connect it again`); чтение и поиск ничего лишнего не требуют. **Поиск — осторожно:** Twitch ищет по началу слов и терпим к опечаткам, но аббревиатур (`ds` → Dark Souls) **не понимает**, поэтому плагин, которому они нужны, ранжирует сам по каталогу (`TopCategories`: топ-100, хост кэширует на час, плюс выбранное пользователем и то, что уже вернул поиск). Хост экономит запросы: запрос короче двух символов в Twitch не уходит, одинаковые запросы берутся из кэша (10 минут), на плагин действует лимит (поиск — всплеск 5, затем 1 в секунду; изменение — всплеск 3, затем 1 в 2 секунды). Debounce при вводе — забота виджета. Вызовы синхронные |
 | `chat.moderate` (`PermChatModerate`) | `DeleteMessage(messageID)`, `Timeout(userID, seconds, reason)`, `Ban(userID, reason)` | модерация чата канала стримера **от имени стримера**: `messageID` и `userID` берутся из `ChatMessage.ID` / `.UserID`; timeout — 1…1209600 с; `reason` до 500 символов. Вызовы **синхронные**: ответ приходит после ответа Twitch (до 10 с), поэтому ошибка (уже удалено, модератора нельзя забанить, нет прав Twitch) доходит до плагина. Лимит: всплеск 5, затем одно в секунду. Twitch нужны `moderator:manage:chat_messages` и `moderator:manage:banned_users`: после обновления приложение просит стримера переподключиться; пока этого нет, вызовы отвечают `connect it again` |
+| `chat.sendAsStreamer` (`PermChatAsStreamer`) | `SayAsStreamer(text)` | сообщение в чате канала **от имени стримера** (не бота): те же ограничения, что у `Say` (до 300 символов, всплеск 3, затем 1 в 3 секунды). `chat.send` для этого не подходит, а это право не разрешает `Say`. У аккаунта стримера нужное право Twitch (`chat:edit`) уже есть, переподключать не нужно |
 | `chat.read` (`PermChatRead`) | `p.OnChatMessage(f)` | **весь чат** канала стримера, сообщения всех зрителей (см. «Весь чат» ниже); не зависит от `chat.command.read` |
 
 Неудавшаяся операция возвращает `error` (например, `permission denied`).
@@ -459,7 +460,7 @@ p.OnChatMessage(func(e ocplugin.ChatEvent) {
 
 ### Версия API плагинов
 
-`oc_meta.apiVersion` — версия API плагинов, **которая нужна плагину**. Go SDK выставляет её сам: `1` по умолчанию, `2`, если плагин использует `chat.read`, `chat.moderate`, `twitch.channel` или `chat.message`. Overlay Composer принимает плагины от `1` до версии, которую поддерживает сам (в окне настроек она написана: **Plugin API: N**). Плагин, которому нужна более новая, не загружается: магазин показывает **Update the app** вместо **Install**, а приложение пишет, какая версия API нужна. Версии: `1` — всё до релиза `v2026.11.23.6`; `2` — `chat.read`, `chat.moderate`, `twitch.channel`, `chat.message` и области виджета (`Surfaces`). Приложения старее (до `v2026.11.23.6` включительно) знают только версию `1` и отвечают плагину с `apiVersion` 2 так: `apiVersion 2 is not supported (host speaks 1)`.
+`oc_meta.apiVersion` — версия API плагинов, **которая нужна плагину**. Go SDK выставляет её сам: `1` по умолчанию, `2`, если плагин использует `chat.read`, `chat.moderate`, `chat.sendAsStreamer`, `twitch.channel` или `chat.message`. Overlay Composer принимает плагины от `1` до версии, которую поддерживает сам (в окне настроек она написана: **Plugin API: N**). Плагин, которому нужна более новая, не загружается: магазин показывает **Update the app** вместо **Install**, а приложение пишет, какая версия API нужна. Версии: `1` — всё до релиза `v2026.11.23.6`; `2` — `chat.read`, `chat.moderate`, `chat.sendAsStreamer`, `twitch.channel`, `chat.message` и области виджета (`Surfaces`). Приложения старее (до `v2026.11.23.6` включительно) знают только версию `1` и отвечают плагину с `apiVersion` 2 так: `apiVersion 2 is not supported (host speaks 1)`.
 
 ## Часть 3. Другие языки (ABI)
 
@@ -479,7 +480,7 @@ p.OnChatMessage(func(e ocplugin.ChatEvent) {
 
 ```json
 {
-  "id": "music", "name": "Music requests", "version": "0.1.0", "apiVersion": 1, // версия API, нужная плагину (2 для chat.read / chat.moderate / twitch.channel / chat.message)
+  "id": "music", "name": "Music requests", "version": "0.1.0", "apiVersion": 1, // версия API, нужная плагину (2 для chat.read / chat.moderate / chat.sendAsStreamer / twitch.channel / chat.message)
   "permissions": ["storage", "timer", "net.http", "twitch.redemption", "events.publish", "chat.send", "chat.command.read"],
   "subscriptions": ["twitch.redemption", "chat.command"],
   "commands": ["np"],
