@@ -34,6 +34,7 @@ A widget asks for what it needs; the list is shown when you add it and can be ch
 | `chat.send` | write to the chat as the bot or the streamer |
 | `chat.moderate` | delete messages, time out and ban viewers in your channel chat as you |
 | `chat.sendAsStreamer` | write messages to your channel chat as you (the streamer), not as the bot |
+| `chat.automod` | see chat messages that Twitch AutoMod is holding for review, and approve or deny them as you |
 | `twitch.channel` | read and change the title and category of your Twitch channel, search Twitch categories |
 | `storage` | keep JSON data of the plugin on this computer |
 | `net.local` | GET requests to programs on this computer (for example tosu) |
@@ -78,6 +79,7 @@ Every widget has areas it can live in: `overlay` (the scene, OBS), `dashboard` a
 | `twitch.channel` | **change the title and category of your channel as the streamer** and search Twitch categories (for a stream-settings widget); the window says so explicitly. Changing needs one more Twitch permission, `channel:manage:broadcast`: after an update the notification center asks to reconnect the streamer account (**Settings → Twitch**); reading and searching work without it |
 | `chat.moderate` | **moderate the chat as the streamer**: delete a message, time out or ban a viewer (for a moderation widget); the window says so explicitly. Twitch needs extra permissions for this: after an update the notification center asks to reconnect the streamer account (**Settings → Twitch**) |
 | `chat.sendAsStreamer` | **write to your channel chat as the streamer** (for a chat widget with an input line); the window says so explicitly. Messages look like you wrote them yourself; `chat.send` (the bot) does not allow this and the other way round. No extra Twitch permission is needed |
+| `chat.automod` | **see messages held by AutoMod and decide on them as the streamer** (for the Dashboard chat widget). Held messages never reach the regular chat, so only a plugin with this permission sees them; the window says so explicitly. Needs one more Twitch permission, `moderator:manage:automod`: after the update open Settings → Twitch and connect the streamer account again |
 | `net.local` | talk to a program on this computer at the addresses the plugin lists (for example `127.0.0.1:24050`); the window shows them |
 
 Giving or changing permissions restarts the plugin. A plugin that crashes 5 times in a minute is stopped until you restart it. Everything the plugin logs goes to the app log tagged `plugin=<id>`.
