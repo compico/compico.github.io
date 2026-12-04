@@ -35,8 +35,10 @@ A widget asks for what it needs; the list is shown when you add it and can be ch
 | `chat.moderate` | delete messages, time out and ban viewers in your channel chat as you |
 | `chat.sendAsStreamer` | write messages to your channel chat as you (the streamer), not as the bot |
 | `chat.automod` | see chat messages that Twitch AutoMod is holding for review, and approve or deny them as you |
+| `twitch.events` | see your channel events: follows, subscriptions, gifts, bits and raids (read only) |
 | `twitch.channel` | read and change the title and category of your Twitch channel, search Twitch categories |
 | `storage` | keep JSON data of the plugin on this computer |
+| `twitch.events` | **see your channel events**: follows, subscriptions and resubscriptions, gifted subscriptions, bits, incoming raids (for the Dashboard event feed widget); read only, no actions. Needs three more Twitch permissions, `moderator:read:followers`, `channel:read:subscriptions` and `bits:read`: after the update open Settings → Twitch and connect the streamer account again. Twitch gives subscriptions and bits only to affiliates and partners; an unavailable kind of event simply does not arrive |
 | `net.local` | GET requests to programs on this computer (for example tosu) |
 
 A widget is third-party code. It runs in a sandboxed iframe with no access to the app API, but everything you permit it does on your behalf: install plugins only from authors you trust.
