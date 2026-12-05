@@ -14,6 +14,7 @@ Layouts, widget sources, settings, plugin data and the connections you configure
 ## What the program sends, and where
 
 - **Twitch.** If you connect a Twitch account, the program talks to Twitch directly to read chat and channel events and to send messages you ask it to send. The access tokens stay on your computer.
+- **Emote services (7TV, BTTV, FrankerFaceZ).** To draw their emotes in chat the program downloads the global emote sets and the set of your channel from 7tv.io, api.betterttv.net and api.frankerfacez.com. These requests carry your Twitch channel id (a number), not your account or tokens, and the services see your IP address like any website. The emote pictures are then loaded by the widget from the services' image servers (cdn.7tv.app, cdn.betterttv.net, cdn.frankerfacez.com).
 - **GitHub.** The program checks GitHub for new versions (this can be switched off in `config.json`) and downloads plugins from the GitHub repositories you add to the plugin store.
 - **Websites you add as widget sources.** Those sites receive the requests your browser source makes, like any web page.
 - **Google Drive (optional).** Only if you press “Connect” in Settings → Backup → Cloud storage. See below.
